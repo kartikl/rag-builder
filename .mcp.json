@@ -1,0 +1,61 @@
+{
+  "servers": {
+
+    "HETGantryStoppingVerificationUtility": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "LEInitAssistant": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "Keyfile": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "StaticCodeAnalysisRules": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "PMI": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "EmbeddedInstaller": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "LEInstallationHelpers": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "ServiceTools": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "Utilities": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "LEControlSystemInstaller": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "XIServiceTool": null,
+    "ClinacModel": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "Startup": null,
+    "ClinacModelServerBridge": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "PrecisionGantryBalance": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "LEPMI": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "LogCollector": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "ClinacModelServer": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "LELogCollector": {
+      "url": "http://10.2.234.43:6333"
+    },
+    "CSSInstaller": {
+      "url": "http://10.2.234.43:6333"
+    }
+  }
+}

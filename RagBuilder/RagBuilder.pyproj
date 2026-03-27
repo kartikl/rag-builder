@@ -1,0 +1,69 @@
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>7dfe56cf-9ddd-4bfb-a87f-7bd254aaa4cb</ProjectGuid>
+    <ProjectHome>.</ProjectHome>
+    <StartupFile>RagBuilder.py</StartupFile>
+    <SearchPath>
+    </SearchPath>
+    <WorkingDirectory>.</WorkingDirectory>
+    <OutputPath>.</OutputPath>
+    <Name>RagBuilder</Name>
+    <RootNamespace>RagBuilder</RootNamespace>
+    <InterpreterId>MSBuild|env|$(MSBuildProjectFullPath)</InterpreterId>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <DebugSymbols>true</DebugSymbols>
+    <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <DebugSymbols>true</DebugSymbols>
+    <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="api.py" />
+    <Compile Include="collection_reset.py" />
+    <Compile Include="collection_reset_qdrant.py" />
+    <Compile Include="config.py" />
+    <Compile Include="database.py" />
+    <Compile Include="db_init.py" />
+    <Compile Include="migrate_database.py" />
+    <Compile Include="RagBuilder.py" />
+    <Compile Include="setup_database.py" />
+    <Compile Include="vectordb-chroma.py" />
+    <Compile Include="vectordb.py" />
+  </ItemGroup>
+  <ItemGroup>
+    <Interpreter Include="env\">
+      <Id>env</Id>
+      <Version>3.13</Version>
+      <Description>env (Python 3.13 (64-bit))</Description>
+      <InterpreterPath>Scripts\python.exe</InterpreterPath>
+      <WindowsInterpreterPath>Scripts\pythonw.exe</WindowsInterpreterPath>
+      <PathEnvironmentVariable>PYTHONPATH</PathEnvironmentVariable>
+      <Architecture>X64</Architecture>
+    </Interpreter>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="AGENT.md" />
+    <Content Include="CONFIG.md" />
+    <Content Include="CONFIG_SUMMARY.md" />
+    <Content Include="DATABASE_MIGRATION.md" />
+    <Content Include="db_config.json" />
+    <Content Include="MIGRATION_TO_QDRANT.md" />
+    <Content Include="QUICK_REFERENCE.md" />
+    <Content Include="REFACTORING_SUMMARY.md" />
+    <Content Include="requirements.txt" />
+    <Content Include="VECTORDB.md" />
+  </ItemGroup>
+  <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
+  <!-- Uncomment the CoreCompile target to enable the Build command in
+       Visual Studio and specify your pre- and post-build commands in
+       the BeforeBuild and AfterBuild targets below. -->
+  <!--<Target Name="CoreCompile" />-->
+  <Target Name="BeforeBuild">
+  </Target>
+  <Target Name="AfterBuild">
+  </Target>
+</Project>

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "qdrant-query": {
+      "command": "python",
+      "args": [
+        "C:\\Users\\z0058n6k\\source\\repos\\RagBuilder\\MCPServer\\MCPServer.py"
+      ],
+      "description": "MCP server for querying Qdrant vector database with code embeddings"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+[wsl2]
+# Limits VM memory to 16GB (adjust based on your system RAM)
+memory=8GB
+
+# Sets the VM to use 8 processors (adjust based on your CPU cores)
+processors=8
+
+# Sets amount of swap space to 8GB
+swap=8GB
+
+# Disable page reporting (can improve performance)
+pageReporting=false
+
+# Turn off default connection to bind WSL 2 localhost to Windows localhost
+localhostforwarding=true
+
+# Kernel command line parameters
+# kernelCommandLine = 
+
+# Sets the disk size limit for the WSL2 VM to 100GB
+# Note: This doesn't automatically expand existing disks
+# To expand existing disk, see instructions below
+disk=50GB
