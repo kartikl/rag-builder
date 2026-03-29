@@ -181,6 +181,341 @@ def read_files_from_directory(directory_path: str, file_types: List[str] = None)
 
     return documents
 
+# ============================================================================
+# AST-Based Code Chunking
+# ============================================================================
+
+# Code file extensions that should use AST-based chunking
+AST_SUPPORTED_EXTENSIONS = {
+    '.cs', '.c', '.py', '.cc', '.razor', '.def', '.css', '.h', 
+    '.js', '.cpp', '.hpp'
+}
+
+def chunk_python_code(text: str, max_chunk_size: int = DEFAULT_CHUNK_SIZE) -> List[str]:
+    """Chunk Python code by functions, classes, and methods using AST parsing.
+
+    Args:
+        text: Python source code
+        max_chunk_size: Maximum size for a chunk (will split large functions)
+
+    Returns:
+        List of code chunks (functions, classes, methods)
+    """
+    import ast
+
+    chunks = []
+
+    try:
+        tree = ast.parse(text)
+        lines = text.split('\n')
+
+        def get_node_text(node):
+            """Extract text for an AST node."""
+            if hasattr(node, 'lineno') and hasattr(node, 'end_lineno'):
+                start_line = node.lineno - 1
+                end_line = node.end_lineno
+                return '\n'.join(lines[start_line:end_line])
+            return None
+
+        # Extract top-level constructs (classes, functions, imports)
+        for node in ast.iter_child_nodes(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                node_text = get_node_text(node)
+                if node_text:
+                    # If the function/class is too large, split it further
+                    if len(node_text) > max_chunk_size:
+                        # Split large chunks by line breaks at reasonable boundaries
+                        sub_chunks = _split_large_code_chunk(node_text, max_chunk_size)
+                        chunks.extend(sub_chunks)
+                    else:
+                        chunks.append(node_text)
+
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                # Group imports together
+                node_text = get_node_text(node)
+                if node_text and chunks and chunks[-1].startswith(('import ', 'from ')):
+                    chunks[-1] += '\n' + node_text
+                elif node_text:
+                    chunks.append(node_text)
+
+        # If no chunks were created (e.g., file has only module-level code), fall back to text chunking
+        if not chunks:
+            return chunk_text(text, max_chunk_size)
+
+    except SyntaxError:
+        # Fall back to text chunking if AST parsing fails
+        return chunk_text(text, max_chunk_size)
+
+    return chunks
+
+
+def chunk_csharp_code(text: str, max_chunk_size: int = DEFAULT_CHUNK_SIZE) -> List[str]:
+    """Chunk C# code by classes, methods, and properties using regex patterns.
+
+    Args:
+        text: C# source code
+        max_chunk_size: Maximum size for a chunk
+
+    Returns:
+        List of code chunks
+    """
+    import re
+
+    chunks = []
+
+    # Pattern to match C# classes, interfaces, structs, enums
+    type_pattern = r'((?:public|private|protected|internal|static|abstract|sealed|partial)\s+)*(?:class|interface|struct|enum)\s+\w+[^{]*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}'
+
+    # Pattern to match methods
+    method_pattern = r'((?:public|private|protected|internal|static|virtual|override|abstract|async)\s+)+(?:\w+(?:<[^>]+>)?)\s+\w+\s*\([^)]*\)\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}'
+
+    # Pattern to match properties
+    property_pattern = r'((?:public|private|protected|internal|static)\s+)+(?:\w+(?:<[^>]+>)?)\s+\w+\s*\{\s*get[^}]*\}'
+
+    try:
+        # Find all type definitions
+        for match in re.finditer(type_pattern, text, re.MULTILINE | re.DOTALL):
+            chunk = match.group(0)
+            if len(chunk) > max_chunk_size:
+                sub_chunks = _split_large_code_chunk(chunk, max_chunk_size)
+                chunks.extend(sub_chunks)
+            else:
+                chunks.append(chunk)
+
+        # If no type definitions found, try to find methods
+        if not chunks:
+            for match in re.finditer(method_pattern, text, re.MULTILINE | re.DOTALL):
+                chunk = match.group(0)
+                if len(chunk) > max_chunk_size:
+                    sub_chunks = _split_large_code_chunk(chunk, max_chunk_size)
+                    chunks.extend(sub_chunks)
+                else:
+                    chunks.append(chunk)
+
+        # If still no chunks, fall back to text chunking
+        if not chunks:
+            return chunk_text(text, max_chunk_size)
+
+    except Exception:
+        return chunk_text(text, max_chunk_size)
+
+    return chunks
+
+
+def chunk_c_cpp_code(text: str, max_chunk_size: int = DEFAULT_CHUNK_SIZE) -> List[str]:
+    """Chunk C/C++ code by functions and classes using regex patterns.
+
+    Args:
+        text: C/C++ source code
+        max_chunk_size: Maximum size for a chunk
+
+    Returns:
+        List of code chunks
+    """
+    import re
+
+    chunks = []
+
+    # Pattern to match C++ classes
+    class_pattern = r'class\s+\w+[^{]*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}'
+
+    # Pattern to match C/C++ functions
+    function_pattern = r'(?:static|inline|extern|virtual)?\s*(?:\w+(?:\s*\*|\s+))+\w+\s*\([^)]*\)\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}'
+
+    # Pattern to match structs
+    struct_pattern = r'(?:typedef\s+)?struct\s+\w*\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}\s*\w*\s*;?'
+
+    try:
+        # Find all classes
+        for match in re.finditer(class_pattern, text, re.MULTILINE | re.DOTALL):
+            chunk = match.group(0)
+            if len(chunk) > max_chunk_size:
+                sub_chunks = _split_large_code_chunk(chunk, max_chunk_size)
+                chunks.extend(sub_chunks)
+            else:
+                chunks.append(chunk)
+
+        # Find all structs
+        for match in re.finditer(struct_pattern, text, re.MULTILINE | re.DOTALL):
+            chunk = match.group(0)
+            if len(chunk) > max_chunk_size:
+                sub_chunks = _split_large_code_chunk(chunk, max_chunk_size)
+                chunks.extend(sub_chunks)
+            else:
+                chunks.append(chunk)
+
+        # Find all functions
+        for match in re.finditer(function_pattern, text, re.MULTILINE | re.DOTALL):
+            chunk = match.group(0)
+            if len(chunk) > max_chunk_size:
+                sub_chunks = _split_large_code_chunk(chunk, max_chunk_size)
+                chunks.extend(sub_chunks)
+            else:
+                chunks.append(chunk)
+
+        # If no chunks found, fall back to text chunking
+        if not chunks:
+            return chunk_text(text, max_chunk_size)
+
+    except Exception:
+        return chunk_text(text, max_chunk_size)
+
+    return chunks
+
+
+def chunk_javascript_code(text: str, max_chunk_size: int = DEFAULT_CHUNK_SIZE) -> List[str]:
+    """Chunk JavaScript code by functions, classes, and arrow functions.
+
+    Args:
+        text: JavaScript source code
+        max_chunk_size: Maximum size for a chunk
+
+    Returns:
+        List of code chunks
+    """
+    import re
+
+    chunks = []
+
+    # Pattern to match ES6 classes
+    class_pattern = r'class\s+\w+(?:\s+extends\s+\w+)?\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}'
+
+    # Pattern to match functions (traditional and arrow)
+    function_pattern = r'(?:function\s+\w+|const\s+\w+\s*=\s*(?:async\s+)?\((?:[^)])*\)\s*=>|(?:async\s+)?function\s*\((?:[^)])*\))\s*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}'
+
+    try:
+        # Find all classes
+        for match in re.finditer(class_pattern, text, re.MULTILINE | re.DOTALL):
+            chunk = match.group(0)
+            if len(chunk) > max_chunk_size:
+                sub_chunks = _split_large_code_chunk(chunk, max_chunk_size)
+                chunks.extend(sub_chunks)
+            else:
+                chunks.append(chunk)
+
+        # Find all functions
+        for match in re.finditer(function_pattern, text, re.MULTILINE | re.DOTALL):
+            chunk = match.group(0)
+            if len(chunk) > max_chunk_size:
+                sub_chunks = _split_large_code_chunk(chunk, max_chunk_size)
+                chunks.extend(sub_chunks)
+            else:
+                chunks.append(chunk)
+
+        # If no chunks found, fall back to text chunking
+        if not chunks:
+            return chunk_text(text, max_chunk_size)
+
+    except Exception:
+        return chunk_text(text, max_chunk_size)
+
+    return chunks
+
+
+def chunk_css_code(text: str, max_chunk_size: int = DEFAULT_CHUNK_SIZE) -> List[str]:
+    """Chunk CSS code by rule sets.
+
+    Args:
+        text: CSS source code
+        max_chunk_size: Maximum size for a chunk
+
+    Returns:
+        List of code chunks
+    """
+    import re
+
+    chunks = []
+
+    # Pattern to match CSS rule sets
+    rule_pattern = r'[^{}]+\{(?:[^{}]|\{[^{}]*\})*\}'
+
+    try:
+        for match in re.finditer(rule_pattern, text, re.MULTILINE | re.DOTALL):
+            chunk = match.group(0).strip()
+            if chunk and len(chunk) > max_chunk_size:
+                sub_chunks = _split_large_code_chunk(chunk, max_chunk_size)
+                chunks.extend(sub_chunks)
+            elif chunk:
+                chunks.append(chunk)
+
+        # If no chunks found, fall back to text chunking
+        if not chunks:
+            return chunk_text(text, max_chunk_size)
+
+    except Exception:
+        return chunk_text(text, max_chunk_size)
+
+    return chunks
+
+
+def _split_large_code_chunk(text: str, max_size: int) -> List[str]:
+    """Split a large code chunk into smaller pieces while preserving structure.
+
+    Args:
+        text: Code chunk to split
+        max_size: Maximum size for each piece
+
+    Returns:
+        List of smaller chunks
+    """
+    # Try to split at logical boundaries (empty lines, closing braces)
+    lines = text.split('\n')
+    chunks = []
+    current_chunk = []
+    current_size = 0
+
+    for line in lines:
+        line_size = len(line) + 1  # +1 for newline
+
+        if current_size + line_size > max_size and current_chunk:
+            # Save current chunk and start new one
+            chunks.append('\n'.join(current_chunk))
+            current_chunk = [line]
+            current_size = line_size
+        else:
+            current_chunk.append(line)
+            current_size += line_size
+
+    # Add remaining chunk
+    if current_chunk:
+        chunks.append('\n'.join(current_chunk))
+
+    return chunks
+
+
+def chunk_code_by_extension(text: str, file_extension: str, chunk_size: int = DEFAULT_CHUNK_SIZE) -> List[str]:
+    """Route to appropriate AST-based chunker based on file extension.
+
+    Args:
+        text: Source code text
+        file_extension: File extension (e.g., '.py', '.cs')
+        chunk_size: Maximum chunk size
+
+    Returns:
+        List of code chunks
+    """
+    ext = file_extension.lower()
+
+    if ext == '.py':
+        return chunk_python_code(text, chunk_size)
+
+    elif ext in {'.cs', '.razor'}:
+        return chunk_csharp_code(text, chunk_size)
+
+    elif ext in {'.c', '.cpp', '.cc', '.h', '.hpp'}:
+        return chunk_c_cpp_code(text, chunk_size)
+
+    elif ext == '.js':
+        return chunk_javascript_code(text, chunk_size)
+
+    elif ext == '.css':
+        return chunk_css_code(text, chunk_size)
+
+    else:
+        # Fall back to text chunking for unsupported types
+        return chunk_text(text, chunk_size)
+
+
 def chunk_text(text: str, chunk_size: int = DEFAULT_CHUNK_SIZE, overlap: int = DEFAULT_CHUNK_OVERLAP) -> List[str]:
     """Split text into chunks of specified size with overlap."""
     chunks = []
@@ -256,8 +591,16 @@ def process_single_folder(folder: Path, chunk_size: int, is_first_run: bool,
         chunk_counter = 0
 
         for doc in documents:
-            # Chunk the document
-            chunks = chunk_text(doc['content'], chunk_size=chunk_size)
+            # Get file extension for this document
+            file_path = Path(doc['filepath'])
+            file_extension = file_path.suffix.lower()
+
+            # Use AST-based chunking for code files, text chunking for others
+            if file_extension in AST_SUPPORTED_EXTENSIONS:
+                print(f"  AST chunking: {doc['filename']}")
+                chunks = chunk_code_by_extension(doc['content'], file_extension, chunk_size=chunk_size)
+            else:
+                chunks = chunk_text(doc['content'], chunk_size=chunk_size)
 
             for i, chunk in enumerate(chunks):
                 all_chunks.append(chunk)

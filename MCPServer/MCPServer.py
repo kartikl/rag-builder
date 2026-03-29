@@ -381,10 +381,12 @@ if __name__ == "__main__":
     logger.info("=== Starting FastMCP server ===")
     logger.info(f"Total startup time: {(time.time() - _startup_time)*1000:.0f}ms")
 
+    # Support MCP_TRANSPORT env var: "stdio" for VS Code/Copilot CLI, "sse" for HTTP server
+    transport = os.environ.get("MCP_TRANSPORT", "sse")
+    logger.info(f"Using transport: {transport}")
+
     try:
-        # mcp.run(transport="streamable-http")
-        mcp.run(transport="sse")
-        # mcp.run()
+        mcp.run(transport=transport)
     except KeyboardInterrupt:
         logger.info("Server stopped by user")
     except Exception as e:
